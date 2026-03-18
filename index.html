@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Festival Gastronómico – Editor</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Lato:wght@300;400;700&family=Oswald:wght@400;600;700&family=Dancing+Script:wght@700&family=Space+Grotesk:wght@300;400;700&family=Fraunces:ital,wght@0,700;0,900;1,700&display=swap');
+
+*{margin:0;padding:0;box-sizing:border-box;}
+
+body{display:flex;min-height:100vh;font-family:'Lato',sans-serif;background:#0f0f0f;overflow:hidden;}
+
+/* ══ SIDEBAR ══ */
+.sidebar{
+  width:290px;min-width:290px;background:#161616;border-right:1px solid #2a2a2a;
+  display:flex;flex-direction:column;overflow:hidden;
+}
+
+.sidebar-tabs{display:flex;border-bottom:1px solid #2a2a2a;}
+.stab{
+  flex:1;padding:11px 4px;font-size:10px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;
+  color:#555;cursor:pointer;text-align:center;border-bottom:2px solid transparent;transition:all .2s;
+  background:none;border-top:none;border-left:none;border-right:none;
+}
+.stab.active{color:#ffb428;border-bottom-color:#ffb428;}
+.stab:hover:not(.active){color:#888;}
+
+.tab-panel{display:none;flex:1;overflow-y:auto;padding:16px 14px;flex-direction:column;gap:14px;}
+.tab-panel.active{display:flex;}
+
+/* scrollbar */
+.tab-panel::-webkit-scrollbar{width:4px;}
+.tab-panel::-webkit-scrollbar-track{background:transparent;}
+.tab-panel::-webkit-scrollbar-thumb{background:#2a2a2a;border-radius:2px;}
+
+.section-title{font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#444;margin-bottom:2px;}
+
+.field-row{display:flex;flex-direction:column;gap:4px;}
+.field-row label{font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#555;}
+.field-row input[type=text]{
+  background:#1e1e1e;border:0.5px solid #333;border-radius:5px;
+  color:#e8d8b8;font-family:'Lato',sans-serif;font-size:12px;padding:7px 9px;width:100%;outline:none;
+  transition:border-color .2s;
+}
+.field-row input[type=text]:focus{border-color:#ffb428;}
+
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+
+/* Style cards */
+.styles-grid{display:flex;flex-direction:column;gap:8px;}
+.style-card{
+  border:1.5px solid #2a2a2a;border-radius:8px;padding:10px 12px;cursor:pointer;
+  transition:all .2s;display:flex;align-items:center;gap:10px;
+}
+.style-card:hover{border-color:#555;}
+.style-card.active{border-color:#ffb428;background:rgba(255,180,40,0.06);}
+.style-preview{width:36px;height:36px;border-radius:5px;flex-shrink:0;}
+.style-info{flex:1;}
+.style-name{font-size:12px;font-weight:700;color:#ddd;margin-bottom:2px;}
+.style-desc{font-size:10px;color:#555;line-height:1.4;}
+.style-check{width:16px;height:16px;border-radius:50%;border:1.5px solid #333;flex-shrink:0;display:flex;align-items:center;justify-content:center;}
+.style-card.active .style-check{background:#ffb428;border-color:#ffb428;}
+.style-check::after{content:'✓';font-size:9px;color:#1a0a00;display:none;}
+.style-card.active .style-check::after{display:block;}
+
+/* Color pickers */
+.color-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.color-field{display:flex;flex-direction:column;gap:4px;}
+.color-field label{font-size:9px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#555;}
+.color-wrap{display:flex;align-items:center;gap:6px;background:#1e1e1e;border:0.5px solid #333;border-radius:5px;padding:4px 8px;}
+.color-wrap input[type=color]{width:22px;height:22px;border:none;background:none;cursor:pointer;padding:0;}
+.color-wrap input[type=text]{background:none;border:none;color:#e8d8b8;font-size:11px;font-family:'Lato',sans-serif;width:70px;padding:0;outline:none;}
+
+/* Buttons */
+.btn-primary{
+  background:#ffb428;color:#1a0a00;border:none;border-radius:7px;padding:11px;
+  font-family:'Lato',sans-serif;font-size:11px;font-weight:700;letter-spacing:1px;
+  text-transform:uppercase;cursor:pointer;width:100%;transition:background .2s;
+}
+.btn-primary:hover{background:#ffd060;}
+.btn-secondary{
+  background:transparent;color:#555;border:0.5px solid #333;border-radius:7px;padding:8px;
+  font-family:'Lato',sans-serif;font-size:10px;letter-spacing:1px;text-transform:uppercase;
+  cursor:pointer;width:100%;transition:all .2s;margin-top:4px;
+}
+.btn-secondary:hover{color:#888;border-color:#555;}
+.tip{font-size:10px;color:#333;text-align:center;line-height:1.6;margin-top:4px;}
+
+/* ══ POSTER AREA ══ */
+.poster-area{flex:1;overflow-y:auto;display:flex;justify-content:center;align-items:flex-start;padding:24px 20px;background:#0f0f0f;}
+
+/* ══ POSTER ══ */
+.poster{
+  width:580px;position:relative;overflow:hidden;
+  font-family:var(--p-font-body,'Lato',sans-serif);
+  /* CSS vars injected by JS */
+}
+
+.poster-bg{position:absolute;top:0;left:0;right:0;bottom:0;background:var(--p-bg);z-index:0;}
+.poster-glow{position:absolute;top:0;left:0;right:0;bottom:0;background:var(--p-glow);z-index:1;pointer-events:none;}
+.poster-texture{position:absolute;top:0;left:0;right:0;bottom:0;opacity:var(--p-texture-opacity,0);z-index:2;pointer-events:none;}
+
+.border-deco{position:absolute;top:10px;left:10px;right:10px;bottom:10px;border:var(--p-border-style);z-index:10;pointer-events:none;}
+.corner{position:absolute;width:22px;height:22px;border-color:var(--p-accent);border-style:solid;z-index:11;}
+.corner.tl{top:7px;left:7px;border-width:2px 0 0 2px;}
+.corner.tr{top:7px;right:7px;border-width:2px 2px 0 0;}
+.corner.bl{bottom:7px;left:7px;border-width:0 0 2px 2px;}
+.corner.br{bottom:7px;right:7px;border-width:0 2px 2px 0;}
+
+.content{position:relative;z-index:5;display:flex;flex-direction:column;align-items:center;padding:34px 38px 30px;}
+
+.parish-badge{
+  background:var(--p-badge-bg);border:0.5px solid var(--p-badge-border);
+  color:var(--p-badge-text);font-size:10px;font-weight:700;letter-spacing:3px;
+  text-transform:uppercase;padding:5px 18px;border-radius:var(--p-badge-radius,2px);margin-bottom:14px;text-align:center;
+}
+.title-pre{font-weight:300;font-size:13px;letter-spacing:5px;text-transform:uppercase;color:var(--p-text-muted);margin-bottom:3px;text-align:center;font-family:var(--p-font-body);}
+.title-main{font-family:var(--p-font-display);font-weight:900;font-size:var(--p-title-size,60px);line-height:1.0;color:var(--p-text-primary);text-align:center;font-style:var(--p-title-style,normal);}
+.title-sub{font-family:var(--p-font-display);font-weight:700;font-size:var(--p-sub-size,29px);color:var(--p-accent);letter-spacing:var(--p-sub-spacing,2px);text-align:center;font-style:var(--p-sub-style,normal);}
+
+.divider{display:flex;align-items:center;gap:10px;margin:13px 0;width:100%;max-width:380px;}
+.divider-line{flex:1;height:0.5px;background:var(--p-divider);}
+.divider-diamond{width:7px;height:7px;background:var(--p-accent);transform:rotate(45deg);flex-shrink:0;border-radius:var(--p-diamond-radius,0);}
+
+.tagline{font-size:11px;color:var(--p-text-muted);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:16px;text-align:center;}
+
+.icons-row{display:flex;gap:12px;margin-bottom:16px;justify-content:center;}
+.food-icon{
+  width:46px;height:46px;background:var(--p-icon-bg);border:0.5px solid var(--p-icon-border);
+  border-radius:var(--p-icon-radius,50%);display:flex;align-items:center;justify-content:center;font-size:20px;
+}
+
+.info-band{
+  background:var(--p-band-bg);border-top:0.5px solid var(--p-band-border);border-bottom:0.5px solid var(--p-band-border);
+  width:calc(100% + 76px);margin:0 -38px;padding:12px 38px;
+  display:flex;justify-content:space-around;align-items:center;gap:8px;margin-bottom:22px;
+}
+.info-item{display:flex;flex-direction:column;align-items:center;gap:2px;}
+.info-icon-s{font-size:15px;}
+.info-label-s{font-size:8px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--p-text-dim);}
+.info-value-s{font-size:11px;font-weight:700;color:var(--p-text-primary);text-align:center;line-height:1.4;}
+.info-sep{width:0.5px;height:32px;background:var(--p-divider);}
+
+.cta-hl{font-family:var(--p-font-display);font-size:17px;font-weight:700;color:var(--p-text-primary);margin-bottom:3px;text-align:center;}
+.cta-sl{font-size:10px;color:var(--p-text-muted);letter-spacing:1px;text-transform:uppercase;text-align:center;margin-bottom:12px;}
+
+.qr-box{
+  background:var(--p-qr-bg,#fff);border-radius:var(--p-qr-radius,12px);padding:13px 13px 9px;
+  border:var(--p-qr-border,2px solid #ffb428);display:flex;flex-direction:column;align-items:center;gap:5px;
+}
+.qr-label-top{font-size:9px;font-weight:700;letter-spacing:2px;color:var(--p-qr-text,#7a4000);text-transform:uppercase;}
+.qr-label-bot{font-size:10px;font-weight:700;color:var(--p-qr-text,#3d1a00);}
+
+.scan-hint{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--p-text-muted);margin-top:10px;}
+.url-pill{
+  margin-top:9px;background:var(--p-pill-bg);border:0.5px solid var(--p-pill-border);
+  border-radius:4px;padding:5px 14px;font-size:10px;color:var(--p-text-muted);letter-spacing:0.5px;
+}
+.poster-footer{margin-top:16px;font-size:9px;color:var(--p-text-dim);letter-spacing:2.5px;text-transform:uppercase;}
+
+@media print{
+  body{display:block;background:white;}
+  .sidebar{display:none;}
+  .poster-area{padding:0;}
+}
+</style>
+</head>
+<body>
+
+<!-- ══ SIDEBAR ══ -->
+<div class="sidebar">
+  <div class="sidebar-tabs">
+    <button class="stab active" onclick="showTab('tab-styles',this)">Estilos</button>
+    <button class="stab" onclick="showTab('tab-texto',this)">Texto</button>
+    <button class="stab" onclick="showTab('tab-colores',this)">Colores</button>
+  </div>
+
+  <!-- TAB: ESTILOS -->
+  <div class="tab-panel active" id="tab-styles">
+    <div class="section-title">Elige un estilo</div>
+    <div class="styles-grid" id="styles-grid">
+      <!-- filled by JS -->
+    </div>
+    <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;">
+      <button class="btn-primary" onclick="abrirImpresion()">🖨️ Abrir para imprimir / PDF</button>
+      <button class="btn-secondary" onclick="resetAll()">Restaurar todo</button>
+      <p class="tip">Elige un estilo, personaliza texto y colores, luego imprime.</p>
+    </div>
+  </div>
+
+  <!-- TAB: TEXTO -->
+  <div class="tab-panel" id="tab-texto">
+    <div class="section-title">Encabezado</div>
+    <div class="field-row"><label>Parroquia / Org.</label><input type="text" id="e-parish" value="Parroquia Montesinos"></div>
+    <div class="field-row"><label>Pre-título</label><input type="text" id="e-pretitle" value="Gran"></div>
+    <div class="field-row"><label>Título principal</label><input type="text" id="e-title" value="Festival"></div>
+    <div class="field-row"><label>Subtítulo</label><input type="text" id="e-subtitle" value="Gastronómico"></div>
+    <div class="field-row"><label>Lema / Tagline</label><input type="text" id="e-tagline" value="Sabores auténticos · Tradición y comunidad"></div>
+
+    <div class="section-title" style="margin-top:4px;">Detalles del evento</div>
+    <div class="two-col">
+      <div class="field-row"><label>Lugar línea 1</label><input type="text" id="e-lugar1" value="Parroquia"></div>
+      <div class="field-row"><label>Lugar línea 2</label><input type="text" id="e-lugar2" value="Montesinos"></div>
+      <div class="field-row"><label>Fecha línea 1</label><input type="text" id="e-fecha1" value="Próximamente"></div>
+      <div class="field-row"><label>Fecha línea 2</label><input type="text" id="e-fecha2" value="2025"></div>
+      <div class="field-row"><label>Pedidos línea 1</label><input type="text" id="e-pedidos1" value="¡En línea"></div>
+      <div class="field-row"><label>Pedidos línea 2</label><input type="text" id="e-pedidos2" value="disponible!"></div>
+    </div>
+
+    <div class="section-title" style="margin-top:4px;">CTA y enlace</div>
+    <div class="field-row"><label>Título CTA</label><input type="text" id="e-cta" value="¡Haz tu pedido en línea!"></div>
+    <div class="field-row"><label>Subtexto CTA</label><input type="text" id="e-ctasub" value="Escanea el código · Rápido y fácil"></div>
+    <div class="field-row"><label>URL (para QR)</label><input type="text" id="e-url" value="https://inkanti.github.io/parroquia/"></div>
+    <div class="field-row"><label>Texto visible URL</label><input type="text" id="e-urltext" value="inkanti.github.io/parroquia"></div>
+    <div class="field-row"><label>Pie de página</label><input type="text" id="e-footer" value="Únete · Apoya · Disfruta"></div>
+
+    <div class="section-title" style="margin-top:4px;">Íconos decorativos</div>
+    <div class="two-col">
+      <div class="field-row"><label>Ícono 1</label><input type="text" id="e-ico1" value="🍲" maxlength="2"></div>
+      <div class="field-row"><label>Ícono 2</label><input type="text" id="e-ico2" value="🥘" maxlength="2"></div>
+      <div class="field-row"><label>Ícono 3</label><input type="text" id="e-ico3" value="🍽️" maxlength="2"></div>
+      <div class="field-row"><label>Ícono 4</label><input type="text" id="e-ico4" value="🎉" maxlength="2"></div>
+    </div>
+  </div>
+
+  <!-- TAB: COLORES -->
+  <div class="tab-panel" id="tab-colores">
+    <div class="section-title">Colores personalizados</div>
+    <p style="font-size:10px;color:#444;line-height:1.5;">Ajusta los colores del estilo activo. Los cambios son independientes por estilo.</p>
+    <div class="color-grid">
+      <div class="color-field"><label>Fondo principal</label><div class="color-wrap"><input type="color" id="c-bg1" oninput="syncColor('c-bg1')"><input type="text" id="ct-bg1" oninput="syncColorText('ct-bg1','c-bg1')"></div></div>
+      <div class="color-field"><label>Fondo gradiente</label><div class="color-wrap"><input type="color" id="c-bg2" oninput="syncColor('c-bg2')"><input type="text" id="ct-bg2" oninput="syncColorText('ct-bg2','c-bg2')"></div></div>
+      <div class="color-field"><label>Acento / dorado</label><div class="color-wrap"><input type="color" id="c-accent" oninput="syncColor('c-accent')"><input type="text" id="ct-accent" oninput="syncColorText('ct-accent','c-accent')"></div></div>
+      <div class="color-field"><label>Texto principal</label><div class="color-wrap"><input type="color" id="c-text" oninput="syncColor('c-text')"><input type="text" id="ct-text" oninput="syncColorText('ct-text','c-text')"></div></div>
+      <div class="color-field"><label>Texto secundario</label><div class="color-wrap"><input type="color" id="c-muted" oninput="syncColor('c-muted')"><input type="text" id="ct-muted" oninput="syncColorText('ct-muted','c-muted')"></div></div>
+      <div class="color-field"><label>Fondo QR</label><div class="color-wrap"><input type="color" id="c-qrbg" oninput="syncColor('c-qrbg')"><input type="text" id="ct-qrbg" oninput="syncColorText('ct-qrbg','c-qrbg')"></div></div>
+      <div class="color-field"><label>Tinta QR</label><div class="color-wrap"><input type="color" id="c-qrink" oninput="syncColor('c-qrink')"><input type="text" id="ct-qrink" oninput="syncColorText('ct-qrink','c-qrink')"></div></div>
+      <div class="color-field"><label>Texto sobre QR</label><div class="color-wrap"><input type="color" id="c-qrtxt" oninput="syncColor('c-qrtxt')"><input type="text" id="ct-qrtxt" oninput="syncColorText('ct-qrtxt','c-qrtxt')"></div></div>
+    </div>
+    <button class="btn-secondary" style="margin-top:8px;" onclick="resetColors()">↺ Restaurar colores del estilo</button>
+  </div>
+</div>
+
+<!-- ══ POSTER ══ -->
+<div class="poster-area">
+<div class="poster" id="poster">
+  <div class="poster-bg"></div>
+  <div class="poster-glow"></div>
+  <div class="border-deco"></div>
+  <div class="corner tl"></div><div class="corner tr"></div>
+  <div class="corner bl"></div><div class="corner br"></div>
+  <div class="content">
+    <div class="parish-badge" id="p-parish">Parroquia Montesinos</div>
+    <div class="title-pre" id="p-pretitle">Gran</div>
+    <div class="title-main" id="p-title">Festival</div>
+    <div class="title-sub" id="p-subtitle">Gastronómico</div>
+    <div class="divider"><div class="divider-line"></div><div class="divider-diamond"></div><div class="divider-line"></div></div>
+    <div class="tagline" id="p-tagline">Sabores auténticos · Tradición y comunidad</div>
+    <div class="icons-row">
+      <div class="food-icon" id="p-ico1">🍲</div>
+      <div class="food-icon" id="p-ico2">🥘</div>
+      <div class="food-icon" id="p-ico3">🍽️</div>
+      <div class="food-icon" id="p-ico4">🎉</div>
+    </div>
+    <div class="info-band">
+      <div class="info-item">
+        <span class="info-icon-s">📍</span>
+        <span class="info-label-s">Lugar</span>
+        <span class="info-value-s" id="p-lugar">Parroquia<br>Montesinos</span>
+      </div>
+      <div class="info-sep"></div>
+      <div class="info-item">
+        <span class="info-icon-s">🗓️</span>
+        <span class="info-label-s">Fecha</span>
+        <span class="info-value-s" id="p-fecha">Próximamente<br>2025</span>
+      </div>
+      <div class="info-sep"></div>
+      <div class="info-item">
+        <span class="info-icon-s">🛒</span>
+        <span class="info-label-s">Pedidos</span>
+        <span class="info-value-s" id="p-pedidos">¡En línea<br>disponible!</span>
+      </div>
+    </div>
+    <div class="cta-hl" id="p-cta">¡Haz tu pedido en línea!</div>
+    <div class="cta-sl" id="p-ctasub">Escanea el código · Rápido y fácil</div>
+    <div class="qr-box">
+      <div class="qr-label-top">Escanear para pedir</div>
+      <div id="qr-render"></div>
+      <div class="qr-label-bot" id="p-urltext">inkanti.github.io/parroquia</div>
+    </div>
+    <div class="scan-hint">📱 Apunta tu cámara al código QR y accede al menú</div>
+    <div class="url-pill" id="p-urlpill">🌐 inkanti.github.io/parroquia</div>
+    <div class="poster-footer" id="p-footer">Únete · Apoya · Disfruta</div>
+  </div>
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+<script>
+// ══ STYLES DEFINITION ══
+const STYLES = [
+  {
+    id: 'dorado',
+    name: 'Dorado Rústico',
+    desc: 'Cálido, festivo y tradicional',
+    preview: 'linear-gradient(135deg,#3d1a00,#5c2d00)',
+    font_display: "'Playfair Display', serif",
+    font_body: "'Lato', sans-serif",
+    title_style: 'normal', sub_style: 'normal',
+    title_size: '60px', sub_size: '29px', sub_spacing: '2px',
+    badge_radius: '2px', icon_radius: '50%', qr_radius: '12px',
+    diamond_radius: '0',
+    colors: {
+      bg1: '#1a0a00', bg2: '#5c2d00',
+      accent: '#ffb428', text: '#fff8e8', muted: 'rgba(255,220,150,0.75)', dim: 'rgba(255,180,40,0.4)',
+      badge_bg: 'rgba(255,180,40,0.15)', badge_border: 'rgba(255,180,40,0.5)', badge_text: '#ffcc70',
+      divider: 'rgba(255,180,40,0.4)', border_color: 'rgba(255,180,40,0.4)',
+      band_bg: 'rgba(255,180,40,0.1)', band_border: 'rgba(255,180,40,0.3)',
+      icon_bg: 'rgba(255,180,40,0.1)', icon_border: 'rgba(255,180,40,0.35)',
+      pill_bg: 'rgba(0,0,0,0.3)', pill_border: 'rgba(255,180,40,0.3)',
+      qr_bg: '#ffffff', qr_ink: '#3d1a00', qr_text: '#7a4000',
+      glow: 'radial-gradient(circle at 50% 30%, rgba(255,140,0,0.1) 0%, transparent 60%)',
+    }
+  },
+  {
+    id: 'verde',
+    name: 'Verde Natural',
+    desc: 'Orgánico, fresco y cercano',
+    preview: 'linear-gradient(135deg,#0d2b1a,#1a4d2e)',
+    font_display: "'Fraunces', serif",
+    font_body: "'Lato', sans-serif",
+    title_style: 'italic', sub_style: 'normal',
+    title_size: '58px', sub_size: '28px', sub_spacing: '1px',
+    badge_radius: '20px', icon_radius: '8px', qr_radius: '8px',
+    diamond_radius: '50%',
+    colors: {
+      bg1: '#0a1f12', bg2: '#1a4d2e',
+      accent: '#7ed957', text: '#e8f5e0', muted: 'rgba(160,220,130,0.8)', dim: 'rgba(126,217,87,0.4)',
+      badge_bg: 'rgba(126,217,87,0.15)', badge_border: 'rgba(126,217,87,0.5)', badge_text: '#a8e87a',
+      divider: 'rgba(126,217,87,0.35)', border_color: 'rgba(126,217,87,0.35)',
+      band_bg: 'rgba(126,217,87,0.08)', band_border: 'rgba(126,217,87,0.25)',
+      icon_bg: 'rgba(126,217,87,0.1)', icon_border: 'rgba(126,217,87,0.3)',
+      pill_bg: 'rgba(0,0,0,0.3)', pill_border: 'rgba(126,217,87,0.3)',
+      qr_bg: '#ffffff', qr_ink: '#0d2b1a', qr_text: '#1a4d2e',
+      glow: 'radial-gradient(circle at 50% 25%, rgba(100,200,80,0.12) 0%, transparent 60%)',
+    }
+  },
+  {
+    id: 'rojo',
+    name: 'Rojo Fiesta',
+    desc: 'Vibrante, audaz y celebratorio',
+    preview: 'linear-gradient(135deg,#1a0005,#6b0013)',
+    font_display: "'Oswald', sans-serif",
+    font_body: "'Lato', sans-serif",
+    title_style: 'normal', sub_style: 'normal',
+    title_size: '62px', sub_size: '30px', sub_spacing: '4px',
+    badge_radius: '0px', icon_radius: '4px', qr_radius: '4px',
+    diamond_radius: '0',
+    colors: {
+      bg1: '#1a0005', bg2: '#6b0013',
+      accent: '#ff3a5c', text: '#fff0f2', muted: 'rgba(255,180,190,0.75)', dim: 'rgba(255,80,100,0.4)',
+      badge_bg: 'rgba(255,58,92,0.15)', badge_border: 'rgba(255,58,92,0.5)', badge_text: '#ff8099',
+      divider: 'rgba(255,58,92,0.4)', border_color: 'rgba(255,58,92,0.4)',
+      band_bg: 'rgba(255,58,92,0.1)', band_border: 'rgba(255,58,92,0.3)',
+      icon_bg: 'rgba(255,58,92,0.1)', icon_border: 'rgba(255,58,92,0.35)',
+      pill_bg: 'rgba(0,0,0,0.3)', pill_border: 'rgba(255,58,92,0.3)',
+      qr_bg: '#ffffff', qr_ink: '#6b0013', qr_text: '#6b0013',
+      glow: 'radial-gradient(circle at 50% 30%, rgba(255,40,70,0.12) 0%, transparent 60%)',
+    }
+  },
+  {
+    id: 'azul',
+    name: 'Azul Marino',
+    desc: 'Elegante, formal y confiable',
+    preview: 'linear-gradient(135deg,#05111f,#0a2d4a)',
+    font_display: "'Playfair Display', serif",
+    font_body: "'Space Grotesk', sans-serif",
+    title_style: 'normal', sub_style: 'italic',
+    title_size: '58px', sub_size: '28px', sub_spacing: '1px',
+    badge_radius: '4px', icon_radius: '50%', qr_radius: '12px',
+    diamond_radius: '0',
+    colors: {
+      bg1: '#05111f', bg2: '#0a2d4a',
+      accent: '#4db8ff', text: '#e8f4ff', muted: 'rgba(150,200,255,0.75)', dim: 'rgba(77,184,255,0.4)',
+      badge_bg: 'rgba(77,184,255,0.12)', badge_border: 'rgba(77,184,255,0.45)', badge_text: '#80ccff',
+      divider: 'rgba(77,184,255,0.35)', border_color: 'rgba(77,184,255,0.35)',
+      band_bg: 'rgba(77,184,255,0.08)', band_border: 'rgba(77,184,255,0.25)',
+      icon_bg: 'rgba(77,184,255,0.1)', icon_border: 'rgba(77,184,255,0.3)',
+      pill_bg: 'rgba(0,0,0,0.3)', pill_border: 'rgba(77,184,255,0.3)',
+      qr_bg: '#ffffff', qr_ink: '#05111f', qr_text: '#0a2d4a',
+      glow: 'radial-gradient(circle at 50% 25%, rgba(50,150,255,0.12) 0%, transparent 60%)',
+    }
+  },
+  {
+    id: 'crema',
+    name: 'Crema Clásico',
+    desc: 'Limpio, luminoso y elegante',
+    preview: 'linear-gradient(135deg,#f5f0e8,#e8dcc8)',
+    font_display: "'Dancing Script', cursive",
+    font_body: "'Lato', sans-serif",
+    title_style: 'normal', sub_style: 'normal',
+    title_size: '64px', sub_size: '32px', sub_spacing: '1px',
+    badge_radius: '20px', icon_radius: '50%', qr_radius: '12px',
+    diamond_radius: '50%',
+    colors: {
+      bg1: '#f5f0e8', bg2: '#e8dcc8',
+      accent: '#8b5e2a', text: '#2a1a08', muted: 'rgba(80,50,20,0.6)', dim: 'rgba(139,94,42,0.4)',
+      badge_bg: 'rgba(139,94,42,0.1)', badge_border: 'rgba(139,94,42,0.4)', badge_text: '#6b4418',
+      divider: 'rgba(139,94,42,0.35)', border_color: 'rgba(139,94,42,0.35)',
+      band_bg: 'rgba(139,94,42,0.07)', band_border: 'rgba(139,94,42,0.2)',
+      icon_bg: 'rgba(139,94,42,0.08)', icon_border: 'rgba(139,94,42,0.25)',
+      pill_bg: 'rgba(139,94,42,0.07)', pill_border: 'rgba(139,94,42,0.25)',
+      qr_bg: '#ffffff', qr_ink: '#2a1a08', qr_text: '#4a2e10',
+      glow: 'radial-gradient(circle at 50% 20%, rgba(200,160,80,0.15) 0%, transparent 60%)',
+    }
+  }
+];
+
+let activeStyle = 0;
+let customColors = JSON.parse(JSON.stringify(STYLES.map(s=>s.colors)));
+let qrDebounce = null;
+
+// ══ Build style cards ══
+function buildStyleCards(){
+  const grid = document.getElementById('styles-grid');
+  grid.innerHTML = '';
+  STYLES.forEach((s,i)=>{
+    const card = document.createElement('div');
+    card.className = 'style-card' + (i===activeStyle?' active':'');
+    card.innerHTML = `
+      <div class="style-preview" style="background:${s.preview}"></div>
+      <div class="style-info">
+        <div class="style-name">${s.name}</div>
+        <div class="style-desc">${s.desc}</div>
+      </div>
+      <div class="style-check"></div>`;
+    card.onclick = ()=>{ activeStyle=i; applyStyle(); buildStyleCards(); updateColorPickers(); };
+    grid.appendChild(card);
+  });
+}
+
+// ══ Apply style to poster ══
+function applyStyle(){
+  const s = STYLES[activeStyle];
+  const c = customColors[activeStyle];
+  const p = document.getElementById('poster');
+  const bg = `linear-gradient(160deg, ${c.bg1} 0%, ${hexMid(c.bg1,c.bg2,0.5)} 40%, ${c.bg2} 70%, ${hexMid(c.bg1,c.bg2,0.5)} 100%)`;
+
+  const vars = {
+    '--p-bg': bg,
+    '--p-glow': c.glow,
+    '--p-accent': c.accent,
+    '--p-text-primary': c.text,
+    '--p-text-muted': c.muted,
+    '--p-text-dim': c.dim,
+    '--p-badge-bg': c.badge_bg,
+    '--p-badge-border': c.badge_border,
+    '--p-badge-text': c.badge_text,
+    '--p-divider': c.divider,
+    '--p-border-style': `1.5px solid ${c.border_color}`,
+    '--p-band-bg': c.band_bg,
+    '--p-band-border': c.band_border,
+    '--p-icon-bg': c.icon_bg,
+    '--p-icon-border': c.icon_border,
+    '--p-icon-radius': s.icon_radius,
+    '--p-pill-bg': c.pill_bg,
+    '--p-pill-border': c.pill_border,
+    '--p-qr-bg': c.qr_bg,
+    '--p-qr-border': `2.5px solid ${c.accent}`,
+    '--p-qr-radius': s.qr_radius,
+    '--p-qr-text': c.qr_text,
+    '--p-font-display': s.font_display,
+    '--p-font-body': s.font_body,
+    '--p-title-size': s.title_size,
+    '--p-title-style': s.title_style,
+    '--p-sub-size': s.sub_size,
+    '--p-sub-style': s.sub_style,
+    '--p-sub-spacing': s.sub_spacing,
+    '--p-badge-radius': s.badge_radius,
+    '--p-diamond-radius': s.diamond_radius,
+  };
+  Object.entries(vars).forEach(([k,v])=>p.style.setProperty(k,v));
+  regenerateQR();
+}
+
+function hexMid(a,b,t){
+  try{
+    const pa=parseHex(a),pb=parseHex(b);
+    const r=Math.round(pa[0]+(pb[0]-pa[0])*t),g=Math.round(pa[1]+(pb[1]-pa[1])*t),bl=Math.round(pa[2]+(pb[2]-pa[2])*t);
+    return `rgb(${r},${g},${bl})`;
+  }catch(e){return a;}
+}
+function parseHex(h){
+  h=h.replace('#','');
+  if(h.length===3) h=h.split('').map(x=>x+x).join('');
+  return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];
+}
+
+// ══ Color pickers ══
+const colorMap = {
+  'c-bg1':   {path:'bg1'},  'c-bg2':   {path:'bg2'},
+  'c-accent':{path:'accent'},'c-text':  {path:'text'},
+  'c-muted': {path:'muted'},'c-qrbg':  {path:'qr_bg'},
+  'c-qrink': {path:'qr_ink'},'c-qrtxt': {path:'qr_text'},
+};
+
+function updateColorPickers(){
+  const c = customColors[activeStyle];
+  const map2 = {'c-bg1':'bg1','c-bg2':'bg2','c-accent':'accent','c-text':'text','c-muted':'muted','c-qrbg':'qr_bg','c-qrink':'qr_ink','c-qrtxt':'qr_text'};
+  Object.entries(map2).forEach(([pickerId,colorKey])=>{
+    const rawVal = c[colorKey];
+    const hex = extractHex(rawVal);
+    const picker = document.getElementById(pickerId);
+    const textEl = document.getElementById('ct-'+pickerId.slice(2));
+    if(picker && hex){ picker.value=hex; }
+    if(textEl){ textEl.value=rawVal; }
+  });
+}
+
+function extractHex(val){
+  const m = val.match(/#([0-9a-fA-F]{3,6})/);
+  if(m) return '#'+m[1];
+  const rgb = val.match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/);
+  if(rgb) return '#'+[rgb[1],rgb[2],rgb[3]].map(n=>parseInt(n).toString(16).padStart(2,'0')).join('');
+  return null;
+}
+
+function syncColor(pickerId){
+  const picker = document.getElementById(pickerId);
+  const textEl = document.getElementById('ct-'+pickerId.slice(2));
+  if(textEl) textEl.value = picker.value;
+  applyColorChange(pickerId, picker.value);
+}
+function syncColorText(textId, pickerId){
+  const textEl = document.getElementById(textId);
+  const picker = document.getElementById(pickerId);
+  const val = textEl.value.trim();
+  if(/^#[0-9a-fA-F]{3,6}$/.test(val)){ picker.value=val; applyColorChange(pickerId,val); }
+}
+function applyColorChange(pickerId, val){
+  const map2 = {'c-bg1':'bg1','c-bg2':'bg2','c-accent':'accent','c-text':'text','c-muted':'muted','c-qrbg':'qr_bg','c-qrink':'qr_ink','c-qrtxt':'qr_text'};
+  const key = map2[pickerId];
+  if(key){
+    customColors[activeStyle][key]=val;
+    // derived updates
+    const c=customColors[activeStyle];
+    if(key==='accent'){
+      c.badge_border=val+'80'; c.badge_bg=val+'26'; c.divider=val+'66';
+      c.border_color=val+'66'; c.band_border=val+'44'; c.icon_border=val+'55';
+      c.pill_border=val+'44'; c.badge_text=val;
+    }
+    applyStyle();
+  }
+}
+function resetColors(){
+  customColors[activeStyle]=JSON.parse(JSON.stringify(STYLES[activeStyle].colors));
+  updateColorPickers(); applyStyle();
+}
+
+// ══ QR ══
+function regenerateQR(){
+  const url = document.getElementById('e-url').value || 'https://example.com';
+  const ink = customColors[activeStyle].qr_ink || '#000000';
+  const bg  = customColors[activeStyle].qr_bg  || '#ffffff';
+  const container = document.getElementById('qr-render');
+  container.innerHTML='';
+  const canvas=document.createElement('canvas');
+  canvas.width=170; canvas.height=170;
+  container.appendChild(canvas);
+  QRCode.toCanvas(canvas, url, {width:170,margin:1,color:{dark:ink,light:bg},errorCorrectionLevel:'H'},
+    err=>{ if(err) container.innerHTML='<div style="width:170px;height:170px;background:#f5f5f5;display:flex;align-items:center;justify-content:center;font-size:10px;color:#aaa;text-align:center;padding:8px;">QR inválido</div>'; }
+  );
+}
+
+// ══ Text bindings ══
+function bindText(){
+  const bindings=[
+    ['e-parish','p-parish',null],
+    ['e-pretitle','p-pretitle',null],
+    ['e-title','p-title',null],
+    ['e-subtitle','p-subtitle',null],
+    ['e-tagline','p-tagline',null],
+    ['e-cta','p-cta',null],
+    ['e-ctasub','p-ctasub',null],
+    ['e-footer','p-footer',null],
+    ['e-ico1','p-ico1',null],['e-ico2','p-ico2',null],
+    ['e-ico3','p-ico3',null],['e-ico4','p-ico4',null],
+  ];
+  bindings.forEach(([eId,pId])=>{
+    const el=document.getElementById(eId);
+    if(el) el.addEventListener('input',()=>{ document.getElementById(pId).textContent=el.value; });
+  });
+  // lugar
+  ['e-lugar1','e-lugar2'].forEach(id=>{
+    document.getElementById(id).addEventListener('input',()=>{
+      document.getElementById('p-lugar').innerHTML=document.getElementById('e-lugar1').value+'<br>'+document.getElementById('e-lugar2').value;
+    });
+  });
+  // fecha
+  ['e-fecha1','e-fecha2'].forEach(id=>{
+    document.getElementById(id).addEventListener('input',()=>{
+      document.getElementById('p-fecha').innerHTML=document.getElementById('e-fecha1').value+'<br>'+document.getElementById('e-fecha2').value;
+    });
+  });
+  // pedidos
+  ['e-pedidos1','e-pedidos2'].forEach(id=>{
+    document.getElementById(id).addEventListener('input',()=>{
+      document.getElementById('p-pedidos').innerHTML=document.getElementById('e-pedidos1').value+'<br>'+document.getElementById('e-pedidos2').value;
+    });
+  });
+  // url
+  document.getElementById('e-url').addEventListener('input',()=>{
+    clearTimeout(qrDebounce);
+    qrDebounce=setTimeout(regenerateQR,600);
+  });
+  document.getElementById('e-urltext').addEventListener('input',()=>{
+    const v=document.getElementById('e-urltext').value;
+    document.getElementById('p-urltext').textContent=v;
+    document.getElementById('p-urlpill').textContent='🌐 '+v;
+  });
+}
+
+// ══ Tabs ══
+function showTab(id,btn){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.stab').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function resetAll(){
+  customColors=JSON.parse(JSON.stringify(STYLES.map(s=>s.colors)));
+  activeStyle=0;
+  buildStyleCards(); applyStyle(); updateColorPickers();
+  const defaults={'e-parish':'Parroquia Montesinos','e-pretitle':'Gran','e-title':'Festival','e-subtitle':'Gastronómico','e-tagline':'Sabores auténticos · Tradición y comunidad','e-lugar1':'Parroquia','e-lugar2':'Montesinos','e-fecha1':'Próximamente','e-fecha2':'2025','e-pedidos1':'¡En línea','e-pedidos2':'disponible!','e-url':'https://inkanti.github.io/parroquia/','e-urltext':'inkanti.github.io/parroquia','e-cta':'¡Haz tu pedido en línea!','e-ctasub':'Escanea el código · Rápido y fácil','e-footer':'Únete · Apoya · Disfruta','e-ico1':'🍲','e-ico2':'🥘','e-ico3':'🍽️','e-ico4':'🎉'};
+  Object.entries(defaults).forEach(([id,val])=>{ const el=document.getElementById(id); if(el){el.value=val; el.dispatchEvent(new Event('input'));} });
+}
+
+// ══ IMPRIMIR ══
+function abrirImpresion(){
+  const posterEl = document.getElementById('poster');
+  const googleFonts = `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Lato:wght@300;400;700&family=Oswald:wght@400;600;700&family=Dancing+Script:wght@700&family=Space+Grotesk:wght@300;400;700&family=Fraunces:ital,wght@0,700;0,900;1,700&display=swap">`;
+
+  // Capture all computed CSS vars from poster as resolved values
+  const computed = getComputedStyle(posterEl);
+  const varNames = [
+    '--p-bg','--p-glow','--p-accent','--p-text-primary','--p-text-muted','--p-text-dim',
+    '--p-badge-bg','--p-badge-border','--p-badge-text','--p-divider','--p-border-style',
+    '--p-band-bg','--p-band-border','--p-icon-bg','--p-icon-border','--p-icon-radius',
+    '--p-pill-bg','--p-pill-border','--p-qr-bg','--p-qr-border','--p-qr-radius','--p-qr-text',
+    '--p-font-display','--p-font-body','--p-title-size','--p-title-style',
+    '--p-sub-size','--p-sub-style','--p-sub-spacing','--p-badge-radius','--p-diamond-radius'
+  ];
+  const resolvedVars = varNames.map(v => `${v}: ${computed.getPropertyValue(v).trim()};`).join('\n    ');
+
+  // Get QR canvas as base64 image
+  const qrCanvas = document.querySelector('#qr-render canvas');
+  let qrImgTag = '';
+  if(qrCanvas){
+    qrImgTag = `<img src="${qrCanvas.toDataURL()}" width="170" height="170" style="display:block;">`;
+  }
+
+  // Clone poster and replace QR canvas with image
+  const clone = posterEl.cloneNode(true);
+  const qrDiv = clone.querySelector('#qr-render');
+  if(qrDiv) qrDiv.innerHTML = qrImgTag;
+
+  // Inline all computed styles on every element (so print gets exact colors)
+  const allEls = [clone, ...clone.querySelectorAll('*')];
+  const liveEls = [posterEl, ...posterEl.querySelectorAll('*')];
+  allEls.forEach((el, i) => {
+    const live = liveEls[i];
+    if(!live) return;
+    const cs = getComputedStyle(live);
+    const bg = cs.backgroundColor;
+    const color = cs.color;
+    const border = cs.border;
+    const borderTop = cs.borderTop;
+    const borderBottom = cs.borderBottom;
+    const borderLeft = cs.borderLeft;
+    const borderRight = cs.borderRight;
+    // Apply critical color properties as inline styles
+    if(bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent'){
+      el.style.backgroundColor = bg;
+    }
+    if(color) el.style.color = color;
+  });
+
+  const win = window.open('', '_blank');
+  win.document.write(`<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Festival Gastronómico – Imprimir</title>
+${googleFonts}
+<style>
+  *, *::before, *::after {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important;
+  }
+  html, body {
+    margin: 0; padding: 0;
+    background: #111;
+  }
+  body {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 30px;
+    min-height: 100vh;
+  }
+  .poster {
+    width: 580px;
+    position: relative;
+    overflow: hidden;
+    font-family: var(--p-font-body, 'Lato', sans-serif);
+    ${resolvedVars}
+  }
+  .poster-bg { position:absolute;top:0;left:0;right:0;bottom:0;background:var(--p-bg);z-index:0; }
+  .poster-glow { position:absolute;top:0;left:0;right:0;bottom:0;background:var(--p-glow);z-index:1;pointer-events:none; }
+  .border-deco { position:absolute;top:10px;left:10px;right:10px;bottom:10px;border:var(--p-border-style);z-index:10;pointer-events:none; }
+  .corner { position:absolute;width:22px;height:22px;border-color:var(--p-accent);border-style:solid;z-index:11; }
+  .corner.tl{top:7px;left:7px;border-width:2px 0 0 2px;}
+  .corner.tr{top:7px;right:7px;border-width:2px 2px 0 0;}
+  .corner.bl{bottom:7px;left:7px;border-width:0 0 2px 2px;}
+  .corner.br{bottom:7px;right:7px;border-width:0 2px 2px 0;}
+  .content{position:relative;z-index:5;display:flex;flex-direction:column;align-items:center;padding:34px 38px 30px;}
+  .parish-badge{background:var(--p-badge-bg);border:0.5px solid var(--p-badge-border);color:var(--p-badge-text);font-size:10px;font-weight:700;letter-spacing:3px;text-transform:uppercase;padding:5px 18px;border-radius:var(--p-badge-radius,2px);margin-bottom:14px;text-align:center;}
+  .title-pre{font-weight:300;font-size:13px;letter-spacing:5px;text-transform:uppercase;color:var(--p-text-muted);margin-bottom:3px;text-align:center;font-family:var(--p-font-body);}
+  .title-main{font-family:var(--p-font-display);font-weight:900;font-size:var(--p-title-size,60px);line-height:1.0;color:var(--p-text-primary);text-align:center;font-style:var(--p-title-style,normal);}
+  .title-sub{font-family:var(--p-font-display);font-weight:700;font-size:var(--p-sub-size,29px);color:var(--p-accent);letter-spacing:var(--p-sub-spacing,2px);text-align:center;font-style:var(--p-sub-style,normal);}
+  .divider{display:flex;align-items:center;gap:10px;margin:13px 0;width:100%;max-width:380px;}
+  .divider-line{flex:1;height:0.5px;background:var(--p-divider);}
+  .divider-diamond{width:7px;height:7px;background:var(--p-accent);transform:rotate(45deg);flex-shrink:0;border-radius:var(--p-diamond-radius,0);}
+  .tagline{font-size:11px;color:var(--p-text-muted);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:16px;text-align:center;}
+  .icons-row{display:flex;gap:12px;margin-bottom:16px;justify-content:center;}
+  .food-icon{width:46px;height:46px;background:var(--p-icon-bg);border:0.5px solid var(--p-icon-border);border-radius:var(--p-icon-radius,50%);display:flex;align-items:center;justify-content:center;font-size:20px;}
+  .info-band{background:var(--p-band-bg);border-top:0.5px solid var(--p-band-border);border-bottom:0.5px solid var(--p-band-border);width:calc(100% + 76px);margin:0 -38px;padding:12px 38px;display:flex;justify-content:space-around;align-items:center;gap:8px;margin-bottom:22px;}
+  .info-item{display:flex;flex-direction:column;align-items:center;gap:2px;}
+  .info-icon-s{font-size:15px;}
+  .info-label-s{font-size:8px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--p-text-dim);}
+  .info-value-s{font-size:11px;font-weight:700;color:var(--p-text-primary);text-align:center;line-height:1.4;}
+  .info-sep{width:0.5px;height:32px;background:var(--p-divider);}
+  .cta-hl{font-family:var(--p-font-display);font-size:17px;font-weight:700;color:var(--p-text-primary);margin-bottom:3px;text-align:center;}
+  .cta-sl{font-size:10px;color:var(--p-text-muted);letter-spacing:1px;text-transform:uppercase;text-align:center;margin-bottom:12px;}
+  .qr-box{background:var(--p-qr-bg,#fff);border-radius:var(--p-qr-radius,12px);padding:13px 13px 9px;border:var(--p-qr-border,2px solid #ffb428);display:flex;flex-direction:column;align-items:center;gap:5px;}
+  .qr-label-top{font-size:9px;font-weight:700;letter-spacing:2px;color:var(--p-qr-text,#7a4000);text-transform:uppercase;}
+  .qr-label-bot{font-size:10px;font-weight:700;color:var(--p-qr-text,#3d1a00);}
+  .scan-hint{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--p-text-muted);margin-top:10px;}
+  .url-pill{margin-top:9px;background:var(--p-pill-bg);border:0.5px solid var(--p-pill-border);border-radius:4px;padding:5px 14px;font-size:10px;color:var(--p-text-muted);letter-spacing:0.5px;}
+  .poster-footer{margin-top:16px;font-size:9px;color:var(--p-text-dim);letter-spacing:2.5px;text-transform:uppercase;}
+  .no-print { position:fixed;top:16px;right:20px;z-index:999;display:flex;gap:10px; }
+  @media print {
+    html, body { background: white !important; padding: 0 !important; }
+    .no-print { display: none !important; }
+    .poster { width: 100% !important; }
+  }
+</style>
+</head>
+<body>
+<div class="no-print">
+  <button onclick="window.print()" style="background:#ffb428;color:#1a0a00;border:none;border-radius:7px;padding:10px 20px;font-weight:700;font-size:13px;cursor:pointer;letter-spacing:1px;">🖨️ Imprimir / Guardar PDF</button>
+  <button onclick="window.close()" style="background:#222;color:#888;border:1px solid #444;border-radius:7px;padding:10px 16px;font-size:13px;cursor:pointer;">✕ Cerrar</button>
+</div>
+${clone.outerHTML}
+</body>
+</html>`);
+  win.document.close();
+}
+
+// ══ INIT ══
+function init(){
+  buildStyleCards();
+  applyStyle();
+  bindText();
+  updateColorPickers();
+}
+
+if(typeof QRCode!=='undefined'){ init(); }
+else{ window.addEventListener('load',init); }
+</script>
+</body>
+</html>
